@@ -10,6 +10,22 @@ APPLESCRIPT
 fi
 iosScript="$RMB_DIR/XcodeRemoteBuild.sh"
 androidScript="$RMB_DIR/AndroidRemoteBuild.sh"
+
+# Sends an alert's message as a push notification when desktoppush is
+# installed. Callers start it in the background as the alert opens and wait for
+# it after the alert closes. The Shortcut runs with a minimal PATH, so common
+# install folders are searched too. Output and exit status are ignored so the
+# push never changes the result.
+sendPush() {
+  local PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
+  command -v desktoppush >/dev/null 2>&1 || return 0
+  desktoppush send --certificate "$PUSH_P12" --password "$P12_PASSWORD" \
+    --topic com.port21.desktoppush.iOS --broadcast \
+    --title "Remote Build" --subtitle "$platform" --body "$1" \
+    </dev/null >/dev/null 2>&1
+  return 0
+}
+
 typeArguments=()
 [[ -n "${RMB_REPO_TYPE:-}" ]] && typeArguments=(--type "$RMB_REPO_TYPE")
 
@@ -79,7 +95,14 @@ APPLESCRIPT
   [[ "$devApis" == "true" ]] && features="${features:+$features }apiDev:true"
 
   XCODE_REMOTE_KEYCHAIN_PASSWORD=$(security find-generic-password -a "$USER" -s XcodeRemoteBuildKeychain -w 2>/dev/null) || {
-    osascript -e 'display alert "Failure" message "Could not read the remote Keychain password from the local Keychain (service: XcodeRemoteBuildKeychain)." as critical'
+    keychainMessage="Could not read the remote Keychain password from the local Keychain (service: XcodeRemoteBuildKeychain)."
+    sendPush "$(printf '%s\nFailure' "$keychainMessage")" &
+    osascript - "$keychainMessage" <<'APPLESCRIPT'
+on run argv
+  display alert "Failure" message (item 1 of argv) as critical
+end run
+APPLESCRIPT
+    wait
     exit 1
   }
   export XCODE_REMOTE_KEYCHAIN_PASSWORD
@@ -164,11 +187,13 @@ if (( exitStatus == 0 )); then
     successMessage=$(printf '%s\n' "$output" | grep -E '^(SUCCESS:|REPORT:)' | tail -n 2)
     [[ -n "$successMessage" ]] || successMessage=$(printf '%s\n' "$output" | tail -n 12)
   fi
+  sendPush "$(printf '%s\nSuccess' "$successMessage")" &
   osascript - "$successMessage" <<'APPLESCRIPT'
 on run argv
   display alert "Success" message (item 1 of argv)
 end run
 APPLESCRIPT
+  wait
   printf '%s\n' "$output"
   exit 0
 fi
@@ -177,11 +202,13 @@ fi
 # failed. A failure alert here could get a published release run a second time.
 if (( exitStatus == 3 )); then
   warningMessage=$(printf '%s\n' "$output" | sed -n -e 's/^PLAY_STORE_RESULT: //p' -e '/^REPORT:/p' -e '/^WARNING:/p')
+  sendPush "$(printf '%s\nDelivered, but Cleanup Failed' "$warningMessage")" &
   osascript - "$warningMessage" <<'APPLESCRIPT'
 on run argv
   display alert "Delivered, but Cleanup Failed" message (item 1 of argv) as warning
 end run
 APPLESCRIPT
+  wait
   printf '%s\n' "$output"
   exit "$exitStatus"
 fi
@@ -195,10 +222,12 @@ else
   label="Build Type: $buildType"
 fi
 debug=$(printf '%s\nBranch: %s\n\nLast 12 lines of output:\n%s\n' "$label" "$branch" "$(printf '%s\n' "$output" | tail -n 12)")
+sendPush "$(printf '%s\nFailure' "$debug")" &
 osascript - "$debug" <<'APPLESCRIPT'
 on run argv
   display alert "Failure" message (item 1 of argv) as critical
 end run
 APPLESCRIPT
+wait
 printf '%s\n' "$debug"
 exit "$exitStatus"

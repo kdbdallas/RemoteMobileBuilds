@@ -38,3 +38,7 @@ RMB_ANDROID_REPO="android-app"
 # Default short codes offered in the Shortcut's dialogs.
 RMB_IOS_SHORTCODE_DEFAULT="MyApp"
 RMB_ANDROID_SHORTCODE_DEFAULT="MyFlavor"
+# Optional. When desktoppush is installed, the Shortcut sends the result as a
+# push notification signed with this certificate and its password.
+PUSH_P12=""
+P12_PASSWORD=""

@@ -176,6 +176,7 @@ Then edit the values:
 | `RMB_REPO_TYPE` | Shortcut | Subdirectory under `~/Code` on the build Macs. Leave it empty if there is none. |
 | `RMB_IOS_REPO`, `RMB_ANDROID_REPO` | Shortcut | Repository directory names on the build Macs. |
 | `RMB_IOS_SHORTCODE_DEFAULT`, `RMB_ANDROID_SHORTCODE_DEFAULT` | Shortcut | Default short codes shown in the Shortcut's dialogs. |
+| `PUSH_P12`, `P12_PASSWORD` | Shortcut (optional) | Certificate and password for result push notifications sent with `desktoppush`. |
 
 Both entry points load `config.sh` from their own folder. Each run requires only the settings its runner uses, so an Android-only setup can leave the iOS settings empty:
 
@@ -226,3 +227,5 @@ When you run it, the Shortcut asks for:
 4. For Android builds: the branch, the build type, the package type, the Dev APIs setting (BrowserStack builds only), the short code, and optional Gradle feature flags. Play Store builds require Bundle, then ask for a Bundle ID defaulting to `com.goeshow.<shortCode>` and publish the completed release bundle to production.
 
 On success, it shows the runner's `SUCCESS:` line; Play Store builds also show the publisher result. Unit-test runs show a fixed message that points to the timestamped Builds folder. That alert means the tests finished and the report was delivered, not that they passed, so check the report. The exact location is on the `REPORT:` line in the script's output. If the result was delivered but the remote reset failed (exit status 3), it shows a warning alert with the `WARNING:` line and any `REPORT:` or publisher result. Don't run the job again in that case. On failure, it shows a critical alert with the lane or build type, the branch, and the last 12 lines of output.
+
+If `desktoppush` is installed, the Shortcut also sends a push notification as each result alert opens. The title is `Remote Build`, the subtitle is the platform, and the body is the alert's message followed by its title (`Success`, `Failure`, or `Delivered, but Cleanup Failed`). The Shortcut looks for `desktoppush` on its `PATH` and in `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`. Set `PUSH_P12` and `P12_PASSWORD` in `config.sh`. If `desktoppush` is missing or fails, the Shortcut behaves as before.
