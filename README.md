@@ -217,6 +217,13 @@ security add-generic-password -a "$USER" -s XcodeRemoteBuildKeychain -w
 
 To change it later, add `-U` to update the existing item. If the item is missing, iOS builds from the Shortcut stop with an alert. The first time the Shortcut reads the item, macOS may ask you to allow access; choose **Always Allow**.
 
+### Apple sign-in
+
+Before an iOS build, `XcodeRemoteBuild.sh` runs `AppleLoginRemote.sh` on the build Mac to sign in to Apple and save the session for Fastlane. Lanes that only process images skip this step.
+
+- From Terminal, you can type the verification code when Apple asks for one.
+- From the Shortcut, nobody can type a code. If Apple asks for one, the run stops and tells you to run the build once from Terminal. After that, the Shortcut works again until Apple wants another code.
+
 ## The Shortcut
 
 When you run it, the Shortcut asks for:

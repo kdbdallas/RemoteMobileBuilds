@@ -136,7 +136,40 @@ else
   required_settings=( RMB_FASTLANE_SELECTOR RMB_GDRIVE_EMAIL RMB_IOS_IPA_DIR )
 fi
 require_remote_files
+[[ $unit_tests -eq 1 || -f "$script_dir/AppleLoginRemote.sh" ]] || fail "Could not find $script_dir/AppleLoginRemote.sh"
 load_config "${required_settings[@]}"
+
+# Fastlane runs without a terminal during the build, so a verification code has
+# to be entered first. Without a terminal here either (the Shortcut), stop only
+# if Apple really asks for a code; Fastlane can often renew a session by itself.
+ensure_apple_login() {
+  local fastlane_version="old" interactive=0 ssh_option="-n" login_status
+  [[ $new_apple -eq 0 ]] || fastlane_version="new"
+  if [[ -t 0 && -t 1 ]]; then
+    interactive=1
+    ssh_option="-t"
+  fi
+  printf '=== Checking Apple sign-in ===\n'
+  quote_remote_arguments "$(<"$script_dir/AppleLoginRemote.sh")" bash \
+    "${account_type:+$account_type/}$repo" "$fastlane_version" "$RMB_FASTLANE_SELECTOR" "$RMB_GDRIVE_EMAIL" "$interactive"
+  ssh "$ssh_option" "$host" "bash -c$quoted_remote_arguments"
+  login_status=$?
+  case "$login_status" in
+    0) ;;
+    4) fail "Apple needs a verification code, which can't be entered here. Run this build once from Terminal to enter it, then try again." ;;
+    5|130) fail "Apple sign-in did not finish, so the build was not started." ;;
+    255) fail "Could not connect to $host over SSH." ;;
+    *) printf 'Could not check the Apple sign-in; continuing with the build.\n' >&2 ;;
+  esac
+}
+
+if [[ $unit_tests -eq 0 ]]; then
+  case "$lane" in
+    # These lanes only process images and never contact Apple.
+    createAppIcons|createLaunchImages|updateAppIcons|updateLaunchImages) ;;
+    *) ensure_apple_login ;;
+  esac
+fi
 
 remote_arguments=( --repo "$repo" )
 [[ -z "$account_type" ]] || remote_arguments+=( --type "$account_type" )
