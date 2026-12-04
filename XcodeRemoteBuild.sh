@@ -35,10 +35,10 @@ The remote repository path is ~/Code/<type>/<repo> when --type is present,
 or ~/Code/<repo> when it is omitted. SSH authentication (including the key)
 is taken from your normal SSH configuration.
 
-To unlock the remote login Keychain for signing, set
-XCODE_REMOTE_KEYCHAIN_PASSWORD in your local environment before running this
-script. It is sent to the runner over SSH standard input, not as an argument,
-and only for builds.
+To unlock the remote login Keychain for signing, builds use the password saved
+in your local Keychain (service: XcodeRemoteBuildKeychain). Set
+XCODE_REMOTE_KEYCHAIN_PASSWORD to use a different one. It is sent to the runner
+over SSH standard input, not as an argument, and only for builds.
 
 For Android builds and tests, use AndroidRemoteBuild.sh.
 USAGE
@@ -164,6 +164,11 @@ ensure_apple_login() {
 }
 
 if [[ $unit_tests -eq 0 ]]; then
+  # The Shortcut sets this itself. Not exported, so local commands never see it.
+  if [[ -z "${XCODE_REMOTE_KEYCHAIN_PASSWORD:-}" ]]; then
+    XCODE_REMOTE_KEYCHAIN_PASSWORD="$(security find-generic-password -a "$USER" -s XcodeRemoteBuildKeychain -w 2>/dev/null)" ||
+      printf 'WARNING: No saved Keychain password (service: XcodeRemoteBuildKeychain), so code signing may fail.\n' >&2
+  fi
   case "$lane" in
     # These lanes only process images and never contact Apple.
     createAppIcons|createLaunchImages|updateAppIcons|updateLaunchImages) ;;

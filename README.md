@@ -207,15 +207,15 @@ The entry point adds `export` lines for those settings to the start of the scrip
 
 ### Code signing and the Keychain
 
-iOS signing often needs the remote login Keychain unlocked. To unlock it, set `XCODE_REMOTE_KEYCHAIN_PASSWORD` in the local environment before running `XcodeRemoteBuild.sh`. The password is sent as the first line of the SSH standard input. It never appears in the SSH command line or in process arguments. The runner unsets it after the unlock, so Fastlane and other child processes never see it. Only iOS builds use the password. `XcodeRemoteBuild.sh` doesn't send it for test runs, even if it's set, and `AndroidRemoteBuild.sh` never sends it.
+iOS signing often needs the remote login Keychain unlocked. To unlock it, `XcodeRemoteBuild.sh` uses the password saved in your local login Keychain, or `XCODE_REMOTE_KEYCHAIN_PASSWORD` if you set it. The password is sent as the first line of the SSH standard input. It never appears in the SSH command line or in process arguments. The runner unsets it after the unlock, so Fastlane and other child processes never see it. Only iOS builds use the password. `XcodeRemoteBuild.sh` doesn't send it for test runs, even if it's set, and `AndroidRemoteBuild.sh` never sends it.
 
-The Shortcut reads this password from the local login Keychain, so it is never stored in the script. Store it once in Terminal; `-w` at the end makes `security` prompt for the password:
+The password is never stored in the scripts. Save it once in Terminal; `-w` at the end makes `security` prompt for the password:
 
 ```bash
 security add-generic-password -a "$USER" -s XcodeRemoteBuildKeychain -w
 ```
 
-To change it later, add `-U` to update the existing item. If the item is missing, iOS builds from the Shortcut stop with an alert. The first time the Shortcut reads the item, macOS may ask you to allow access; choose **Always Allow**.
+To change it later, add `-U` to update the existing item. If the item is missing, iOS builds from the Shortcut stop with an alert, and builds from Terminal continue with a warning. The first time the item is read, macOS may ask you to allow access; choose **Always Allow**.
 
 ### Apple sign-in
 
