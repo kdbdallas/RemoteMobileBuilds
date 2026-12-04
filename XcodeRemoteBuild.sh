@@ -47,6 +47,7 @@ USAGE
 [[ $# -gt 0 ]] || { usage >&2; exit 2; }
 [[ "$1" != "-h" && "$1" != "--help" ]] || { usage; exit 0; }
 
+[[ "$1" != -* ]] || fail "The first argument must be the SSH host, but got: $1"
 host="$1"
 shift
 repo=""
