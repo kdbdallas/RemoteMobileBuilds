@@ -77,7 +77,7 @@ if [[ "$platform" == "iOS" ]]; then
   appleAccount=$(osascript -e 'button returned of (display dialog "Apple Account" buttons {"Old", "New"} default button "Old")') || exit 0
   branch=$(osascript -e 'text returned of (display dialog "Branch" default answer "" buttons {"Cancel", "Continue"} default button "Continue")') || exit 0
 [[ "$branch" == "Cancel" ]] && exit 0
-  lane=$(osascript -e 'choose from list {"createAppForBrowserStack", "updateAppForStore", "createLaunchImages"} with prompt "Lane" default items {"createAppForBrowserStack"}') || exit 0
+  lane=$(osascript -e 'choose from list {"createAppForBrowserStack", "updateAppForStore", "uploadAppToTestFlight", "createLaunchImages"} with prompt "Lane" default items {"createAppForBrowserStack"}') || exit 0
   [[ "$lane" == "false" ]] && exit 0
   shortCode=$(osascript - "${RMB_IOS_SHORTCODE_DEFAULT:-}" <<'APPLESCRIPT'
 on run argv
